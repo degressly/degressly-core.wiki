@@ -15,7 +15,7 @@ Since degressly works as an HTTP Proxy, intercepting SSL requests takes some goo
 
 We recommend using [mitmproxy](https://mitmproxy.org/) as the HTTPS_PROXY to intercept the https requests and forward it to degressly-downstream as an HTTP request. A sample config for mitmproxy follows:
 
-```
+```python
 from mitmproxy import http
 
 def request(flow: http.HTTPFlow) -> None:
@@ -43,7 +43,7 @@ Refer to the [mitmproxy certificate authority documentation](https://docs.mitmpr
 
 For example, the following directives can be added in Ubuntu/Debian based images for adding trusted certificates:
 
-```
+```Dockerfile
 ...
 COPY ./certs/mitmproxy-ca-cert.crt /usr/local/share/ca-certificates/mitmproxy-ca-cert.crt
 RUN update-ca-certificates
@@ -52,7 +52,7 @@ RUN update-ca-certificates
 
 As an addendum, some runtimes like python and JVM do not use the OS trusted root CAs for their trust store. In such cases, you may have to manually configure the certificates. For example, if you are using the python requests library you can add the following directive to your Dockerfile:
 
-```
+```Dockerfile
 ...
 ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
 ...
@@ -72,7 +72,7 @@ A groovy script that configuration has to implement the methods of com.degressly
 
 A sample Groovy Config is as follows:
 
-```
+```groovy
 package config
 
 import com.degressly.proxy.downstream.dto.RequestContext
