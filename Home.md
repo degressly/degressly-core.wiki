@@ -2,10 +2,11 @@
 
 ## Contents
 
-* [Advanced Configurations Supported in Degressly](#Advanced-Configurations-Supported-in-Degressly)
-    * [Intercepting SSL Communication in degressly-downstream](#Intercepting-SSL-Communication-in-degressly-downstream)
+* [Advanced Configurations Supported in Degressly](#advanced-configurations-supported-in-degressly)
+    * [Intercepting SSL Communication in degressly-downstream](#intercepting-ssl-communication-in-degressly-downstream)
+    * [Caller inference via Proxy in degressly-downstream](#caller-inference-via-proxy-in-degressly-downstream)
     * [Custom Config for populating Trace ID / Idempotency Handling in degressly-downstream](#custom-config-for-populating-trace-id--idempotency-handling-in-degressly-downstream)
-    * [Database seggregation without maintaining multiple copies of unchanged data](#Database-seggregation-without-maintaining-multiple-copies-of-unchanged-data)
+    * [Database seggregation without maintaining multiple copies of unchanged data](#database-seggregation-without-maintaining-multiple-copies-of-unchanged-data)
 
 ## Advanced Configurations Supported in Degressly
 
@@ -20,7 +21,7 @@ from mitmproxy import http
 
 def request(flow: http.HTTPFlow) -> None:
     original_host = flow.request.host_header
-
+    original_scheme = flow.request.scheme
 
     flow.request.host = 'degressly-downstream'
     flow.request.port = 8080
@@ -33,7 +34,7 @@ def request(flow: http.HTTPFlow) -> None:
     # Optionally, log or debug the redirected flow
     print(f"Redirecting HTTPS request to HTTP: {flow.request.url}")
 
-    flow.request.headers["X-Forwarded-Proto"] = "https"
+    flow.request.headers["X-Forwarded-Proto"] = original_scheme
 
 ```
 
@@ -57,6 +58,96 @@ As an addendum, some runtimes like python and JVM do not use the OS trusted root
 ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
 ...
 ```
+_A working example for easy reference is present in [degressly/degressly-demo](https://github.com/degressly/degressly-demo) with the MITM interceptor._
+
+---
+
+### Caller inference via Proxy in degressly-downstream
+
+The degressly-downstream service requires the presence of a `x-degressly-caller` header in each HTTP request to determine which replica is calling the given endpoint so that it can handle non-idempotent requests and also to determine the calling replica for making observations. If you do not wish to modify your code to inject the header into all our downstream requests, you may setup 3 mitmproxy instances with code to inject this header for each replica, and point each of your replicas to the respective mitmproxy instance.
+
+To begin with, create an mimtproxy script that populates this header based on an environment variable:
+
+```python
+from mitmproxy import http
+import os
+
+def request(flow: http.HTTPFlow):
+    original_host = flow.request.host_header
+    original_scheme = flow.request.scheme
+
+    flow.request.host = 'degressly-downstream'
+    flow.request.port = 8080
+    flow.request.scheme = "http"
+
+    # Change the Host header to the original destination
+    if original_host:
+        flow.request.host_header = original_host
+
+    # Optionally, log or debug the redirected flow
+    print(f"Redirecting HTTPS request to HTTP as: {flow.request.url}")
+
+    flow.request.headers["X-Forwarded-Proto"] = original_scheme
+    flow.request.headers["x-degressly-caller"] = os.getenv("PROXY_HEADER")
+```
+
+Now, to create three separate instances of the mitm proxy as follows:
+
+```yaml
+degressly-mitm-primary:
+    image: mitmproxy/mitmproxy
+    container_name: "degressly-mitm-primary"
+    environment:
+     PROXY_HEADER: PRIMARY
+    volumes:
+      - ./certs:/home/mitmproxy/.mitmproxy
+      - ./mitm.py:/mitm.py:ro
+    command: ["mitmdump", "-s", "mitm.py", "--no-http2"]
+    networks:
+      - degressly_demo_network
+    depends_on:
+      - degressly-downstream
+
+degressly-mitm-secondary:
+    ..
+    container_name: "degressly-mitm-secondary"
+    environment:
+        PROXY_HEADER: SECONDARY
+    ..
+
+degressly-mitm-candidate:
+    ..
+    container_name: "degressly-mitm-candidate"
+    environment:
+        PROXY_HEADER: CANDIDATE
+    ..
+```
+
+Point each of your replicas to the appropriate proxy server
+
+```yaml
+degressly-demo-primary:
+    ..
+    environment:
+        HTTP_PROXY: https://degressly-mitm-primary:8080
+        HTTPS_PROXY: https://degressly-mitm-primary:8080
+    ..
+  
+degressly-demo-secondary:
+    ..
+        HTTP_PROXY: https://degressly-mitm-secondary:8080
+        HTTPS_PROXY: https://degressly-mitm-secondary:8080
+    ..
+
+degressly-demo-candidate:
+    ..
+        HTTP_PROXY: https://degressly-mitm-candidate:8080
+        HTTPS_PROXY: https://degressly-mitm-candidate:8080
+    ..
+```
+
+Now, each instance will perform calls to upstream services via it's own proxy, which in turn will inject the degressly caller header for the respective replica of code.
+
 _A working example for easy reference is present in [degressly/degressly-demo](https://github.com/degressly/degressly-demo) with the MITM interceptor._
 
 ---
