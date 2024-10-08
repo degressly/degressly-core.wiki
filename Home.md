@@ -1,5 +1,12 @@
 # Welcome to the Degressly wiki!
 
+## Contents
+
+* [Advanced Configurations Supported in Degressly](#Advanced-Configurations-Supported-in-Degressly)
+    * [Intercepting SSL Communication in degressly-downstream](#Intercepting-SSL-Communication-in-degressly-downstream)
+    * [Custom Config for populating Trace ID / Idempotency Handling in degressly-downstream](#custom-config-for-populating-trace-id--idempotency-handling-in-degressly-downstream)
+    * [Database seggregation without maintaining multiple copies of unchanged data](#Database-seggregation-without-maintaining-multiple-copies-of-unchanged-data)
+
 ## Advanced Configurations Supported in Degressly
 
 ### Intercepting SSL Communication in degressly-downstream
@@ -50,6 +57,7 @@ As an addendum, some runtimes like python and JVM do not use the OS trusted root
 ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
 ...
 ```
+---
 
 ### Custom Config for populating Trace ID / Idempotency Handling in degressly-downstream
 
@@ -148,3 +156,8 @@ This config does the following:
 * declares the `/sample-idempotent` API as idempotent. i.e., each replica's calls will be forwarded to the upstream system. Whereas for all other APIs will be treated as non-idempotent. 
 * extracts the traceId based on whichever field is found first in the request as per the order of precedence in the `getTraceId` method.
 * returns <request URL>_<trace ID> as the idempotency key.
+
+---
+
+### Database seggregation without maintaining multiple copies of unchanged data
+WIP
