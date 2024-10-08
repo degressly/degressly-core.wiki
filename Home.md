@@ -57,6 +57,8 @@ As an addendum, some runtimes like python and JVM do not use the OS trusted root
 ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
 ...
 ```
+_A working example for easy reference is present in [degressly/degressly-demo](https://github.com/degressly/degressly-demo) with the MITM interceptor._
+
 ---
 
 ### Custom Config for populating Trace ID / Idempotency Handling in degressly-downstream
