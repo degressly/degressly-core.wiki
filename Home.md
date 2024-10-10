@@ -504,10 +504,10 @@ Explanation:
 * Rule 3: Rewrite all `SELECT` queries on `my_db` to `CALL_EXECUTE()`.
 * Rule 4: Ignore `set session transaction read only` queries because writes will have to occur for updating `my_db` from data that is brought in from `my_db_federated`.
 
----
-
 #### Caveats:
 * Aggregation queries will not import data from federated tables. (Running aggregated queries on federated tables also has massive performance implications on the secondary and candidate databases).
 * There may be some data inconsistencies in secondary and candidate datastores if primary key conflicts occur since the prepared statement uses `REPLACE INTO`.
 * The secondary and candidate databases will not be able to operate in read only mode because they have to import data on a fetch-as-you-go basis.
 * Each business use case is different, you may need to modify the stored procedure to fit your particular needs.
+
+---
