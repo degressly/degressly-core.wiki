@@ -255,7 +255,7 @@ This config does the following:
 
 ### Database seggregation without maintaining multiple copies of unchanged data
 
-One common issue that may come up is maintaining different databases for each replica of your code. Although small scale databases don't incur much cost for maintianing multiple copies, it becomes prohibitively expensiv with large datasets. 
+One common issue that may come up is maintaining different databases for each replica of your code. Although small scale databases don't incur much cost for maintianing multiple copies, it becomes prohibitively expensive with large datasets. 
 
 The idea is to perform cherrypicks of data *during* the execution of the application, whenever a particular row is needed.
 
