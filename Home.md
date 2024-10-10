@@ -399,7 +399,7 @@ datadir="/var/lib/proxysql"
 
 
 # 6034: mysql-secondary
-# 6035: mysql-secondary
+# 6035: mysql-candidate
 
 admin_variables=
 {
