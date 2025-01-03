@@ -286,7 +286,7 @@ federated
 Create the federated database:
 
 ```sql
-CREATE DATABASE switchrouter_federated;
+CREATE DATABASE mydb_federated;
 ```
 
 Use this bash script to import the schema from the primary database into the federated database:
